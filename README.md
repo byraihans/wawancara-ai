@@ -11,3 +11,5 @@ Aplikasi web simulasi wawancara kerja berbasis AI untuk latihan menjawab pertany
 - HTML, CSS, JavaScript
 - AI API Integration
 - Vercel
+
+https://wawancara-nine.vercel.app/
