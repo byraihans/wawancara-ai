@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview AI — Studio Simulasi Wawancara</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS & Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Document Parsers & Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* =========================================================
+           1. THEME VARIABLES (DARK / LIGHT / OCEAN)
+        ========================================================= */
+        :root {
+            --bg-base: #020617;
+            --bg-header: rgba(2, 6, 23, 0.82);
+            --bg-panel: rgba(15, 23, 42, 0.84);
+            --bg-card: rgba(30, 41, 59, 0.56);
+            --bg-input: #0f172a;
+            --border-main: rgba(148, 163, 184, 0.16);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #22c55e;
+            --accent-hover: #16a34a;
+            --accent-soft: rgba(34, 197, 94, 0.14);
+            --accent-contrast: #052e16;
+            --glow-1: rgba(34, 197, 94, 0.12);
+            --glow-2: rgba(16, 185, 129, 0.08);
+            --weak-bg: rgba(127, 29, 29, 0.26);
+            --weak-border: rgba(248, 113, 113, 0.32);
+            --weak-text: #fca5a5;
+            --str-bg: rgba(6, 78, 59, 0.28);
+            --str-border: rgba(52, 211, 153, 0.32);
+            --str-text: #6ee7b7;
+        }
+
+        body.theme-light {
+            --bg-base: #f1f5f9;
+            --bg-header: rgba(255, 255, 255, 0.90);
+            --bg-panel: rgba(255, 255, 255, 0.95);
+            --bg-card: #f8fafc;
+            --bg-input: #ffffff;
+            --border-main: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent: #16a34a;
+            --accent-hover: #15803d;
+            --accent-soft: rgba(22, 163, 74, 0.11);
+            --accent-contrast: #ffffff;
+            --glow-1: rgba(22, 163, 74, 0.09);
+            --glow-2: rgba(14, 165, 233, 0.08);
+            --weak-bg: #fef2f2;
+            --weak-border: #fecaca;
+            --weak-text: #dc2626;
+            --str-bg: #f0fdf4;
+            --str-border: #bbf7d0;
+            --str-text: #15803d;
+        }
+
+        body.theme-ocean {
+            --bg-base: #041e30;
+            --bg-header: rgba(7, 45, 72, 0.88);
+            --bg-panel: rgba(10, 61, 96, 0.84);
+            --bg-card: rgba(7, 89, 133, 0.56);
+            --bg-input: #083b5c;
+            --border-main: rgba(56, 189, 248, 0.25);
+            --text-primary: #f0f9ff;
+            --text-secondary: #bae6fd;
+            --text-muted: #7dd3fc;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(56, 189, 248, 0.16);
+            --accent-contrast: #041e30;
+            --glow-1: rgba(56, 189, 248, 0.16);
+            --glow-2: rgba(2, 132, 199, 0.14);
+            --weak-bg: rgba(127, 29, 29, 0.35);
+            --weak-border: rgba(248, 113, 113, 0.4);
+            --weak-text: #fecaca;
+            --str-bg: rgba(6, 78, 59, 0.38);
+            --str-border: rgba(52, 211, 153, 0.4);
+            --str-text: #a7f3d0;
+        }
+
+        /* =========================================================
+           2. BASE LAYOUT & SEMANTIC SURFACES
+        ========================================================= */
+        html, body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+        html::-webkit-scrollbar, body::-webkit-scrollbar {
+            display: none;
+        }
+
+        .ambient-canvas {
+            background-image:
+                radial-gradient(circle at 12% 14%, var(--glow-1), transparent 40%),
+                radial-gradient(circle at 88% 82%, var(--glow-2), transparent 44%);
+        }
+
+        .app-header {
+            background-color: var(--bg-header);
+            border-bottom: 1px solid var(--border-main);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+
+        .glass-panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.38);
+            transition: all 0.35s ease;
+        }
+
+        .sub-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-main);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .themed-input {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-main);
+            color: var(--text-primary);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .themed-input::placeholder {
+            color: var(--text-muted);
+        }
+        .themed-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .ctrl-btn {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-main);
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+        .ctrl-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .ctrl-btn-locked {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-main);
+            color: var(--text-muted);
+            opacity: 0.72;
+            cursor: not-allowed;
+        }
+
+        .accent-text { color: var(--accent); }
+        .accent-bg { background-color: var(--accent); color: var(--accent-contrast); }
+        .accent-bg:hover:not(:disabled) { background-color: var(--accent-hover); }
+        .accent-pill {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            border: 1px solid var(--border-main);
+        }
+
+        .text-main { color: var(--text-primary); }
+        .text-sub { color: var(--text-secondary); }
+        .text-dim { color: var(--text-muted); }
+        .border-divider { border-color: var(--border-main); }
+
+        .weakness-box {
+            background-color: var(--weak-bg);
+            border: 1px solid var(--weak-border);
+        }
+        .weakness-title { color: var(--weak-text); }
+
+        .strength-box {
+            background-color: var(--str-bg);
+            border: 1px solid var(--str-border);
+        }
+        .strength-title { color: var(--str-text); }
+
+        .dropzone-active {
+            border-color: var(--accent) !important;
+            background-color: var(--accent-soft) !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.28);
+            border-radius: 999px;
+        }
+
+        /* =========================================================
+           3. ORB & EQUALIZER ANIMATIONS
+        ========================================================= */
+        @keyframes pulse-ring {
+            0%, 100% { transform: scale(0.94); opacity: 0.75; }
+            50% { transform: scale(1.13); opacity: 0.25; }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 2.2s infinite ease-in-out;
+        }
+
+        @keyframes wave-bounce {
+            0%, 100% { height: 6px; }
+            50% { height: 26px; }
+        }
+        .wave-bar {
+            width: 4px;
+            height: 6px;
+            border-radius: 999px;
+            transition: background-color 0.3s ease;
+        }
+        .wave-active .wave-bar:nth-child(1) { animation: wave-bounce 0.72s infinite ease-in-out 0.00s; }
+        .wave-active .wave-bar:nth-child(2) { animation: wave-bounce 0.72s infinite ease-in-out 0.12s; }
+        .wave-active .wave-bar:nth-child(3) { animation: wave-bounce 0.72s infinite ease-in-out 0.24s; }
+        .wave-active .wave-bar:nth-child(4) { animation: wave-bounce 0.72s infinite ease-in-out 0.36s; }
+        .wave-active .wave-bar:nth-child(5) { animation: wave-bounce 0.72s infinite ease-in-out 0.24s; }
+        .wave-active .wave-bar:nth-child(6) { animation: wave-bounce 0.72s infinite ease-in-out 0.12s; }
+        .wave-active .wave-bar:nth-child(7) { animation: wave-bounce 0.72s infinite ease-in-out 0.00s; }
+    </style>
+</head>
+<body class="ambient-canvas min-h-screen font-sans flex flex-col justify-between selection:bg-brand-500 selection:text-black">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm glass-panel px-4 py-3 rounded-2xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all">
+        <i id="toastIcon" class="fa-solid fa-circle-info accent-text text-sm"></i>
+        <span id="toastText" class="text-main">Notification</span>
+    </div>
+
+    <!-- HEADER -->
+    <header class="app-header sticky top-0 z-40 px-4 md:px-8 py-3.5 flex justify-between items-center transition-colors duration-300">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl accent-pill flex items-center justify-center accent-text font-bold text-lg shadow-inner">
+                <i class="fa-solid fa-microphone-lines"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-extrabold text-base md:text-lg leading-tight tracking-tight text-main">
+                        Interview <span class="accent-text">AI</span>
+                    </h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full accent-pill font-bold">
+                        Voice Studio
+                    </span>
+                </div>
+                <p class="text-xs text-sub" data-i18n="appDesc">Simulator Wawancara Suara Profesional</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 md:gap-2.5">
+            <!-- Theme Button (Locked during active session) -->
+            <button type="button" id="btnToggleTheme" onclick="toggleTheme()" class="ctrl-btn text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2">
+                <i id="themeBtnIcon" class="fa-solid fa-palette accent-text"></i>
+                <span id="currentThemeText" data-i18n="themeDark">Gelap</span>
+            </button>
+
+            <!-- Language Button (Locked during active session) -->
+            <button type="button" id="btnToggleLang" onclick="toggleLanguage()" class="ctrl-btn text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2">
+                <i id="langBtnIcon" class="fa-solid fa-globe accent-text"></i>
+                <span id="currentLangText">Bahasa Indonesia</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-4xl mx-auto w-full px-4 py-8 flex-1 flex flex-col justify-center">
+
+        <!-- =========================================================
+             VIEW 1: SETUP CONFIGURATION
+        ========================================================= -->
+        <section id="setupView" class="glass-panel p-6 md:p-9 rounded-3xl space-y-6">
+            <div class="border-b border-divider pb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest accent-text mb-1.5">
+                        <i class="fa-solid fa-sparkles"></i> <span data-i18n="setupBadge">Persiapan Sesi</span>
+                    </span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-main tracking-tight" data-i18n="setupTitle">Konfigurasi Simulasi Wawancara</h2>
+                    <p class="text-xs md:text-sm text-sub mt-1" data-i18n="setupDesc">Pilih tema & bahasa di kanan atas sebelum mulai. Keduanya akan dikunci otomatis selama sesi berjalan.</p>
+                </div>
+
+                <div class="flex items-center gap-2 text-[11px] font-mono shrink-0">
+                    <span class="px-2.5 py-1 rounded-lg accent-pill font-bold">01 ROLE</span>
+                    <span class="px-2.5 py-1 rounded-lg sub-card text-sub">02 CV</span>
+                    <span class="px-2.5 py-1 rounded-lg sub-card text-sub">03 MIC</span>
+                </div>
+            </div>
+
+            <!-- Step 1: Target Role -->
+            <div class="space-y-2">
+                <label class="flex items-center justify-between text-sm font-semibold text-main">
+                    <span data-i18n="roleLabel">Posisi Pekerjaan Yang Dilamar *</span>
+                    <span class="text-[11px] font-mono text-sub" id="activeLangTag">Bahasa Aktif: Bahasa Indonesia</span>
+                </label>
+                <div class="relative">
+                    <i class="fa-solid fa-briefcase absolute left-4 top-1/2 -translate-y-1/2 text-dim text-sm"></i>
+                    <input type="text" id="targetRole" data-i18n="rolePlaceholder" placeholder="Contoh: Frontend Developer, UI/UX Designer, Customer Support"
+                        class="themed-input w-full rounded-xl pl-11 pr-4 py-3.5 text-sm">
+                </div>
+            </div>
+
+            <!-- Step 2: CV Input -->
+            <div class="space-y-2.5">
+                <label class="block text-sm font-semibold text-main" data-i18n="cvLabel">Bahan Curriculum Vitae (CV) *</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="btnModeFile" onclick="switchCvMode('file')" class="py-2.5 text-xs font-bold rounded-xl accent-pill transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-arrow-up"></i> <span data-i18n="btnFile">Upload File (PDF/DOCX/TXT)</span>
+                    </button>
+                    <button type="button" id="btnModeText" onclick="switchCvMode('text')" class="py-2.5 text-xs font-bold rounded-xl sub-card text-sub hover:opacity-90 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-align-left"></i> <span data-i18n="btnText">Copy Paste Teks CV</span>
+                    </button>
+                </div>
+
+                <!-- File Dropzone -->
+                <div id="cvFileContainer"
+                     class="border-2 border-dashed border-divider hover:border-brand-500/60 rounded-2xl p-6 text-center sub-card transition cursor-pointer group"
+                     onclick="document.getElementById('cvFileInput').click()"
+                     ondragover="handleDragOver(event)"
+                     ondragleave="handleDragLeave(event)"
+                     ondrop="handleFileDrop(event)">
+                    <input type="file" id="cvFileInput" accept=".pdf,.docx,.txt" class="hidden" onchange="handleFileUpload(event)">
+                    <div class="w-12 h-12 rounded-2xl accent-pill mx-auto flex items-center justify-center text-xl mb-3 transition group-hover:scale-105">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-main" id="fileUploadStatus" data-i18n="cvDropzone">Klik atau seret file CV ke sini (.pdf, .docx, .txt)</p>
+                    <p class="text-xs text-dim mt-1" data-i18n="cvDropzoneSub">Maksimal ukuran file 5MB</p>
+                </div>
+
+                <!-- Text Area -->
+                <div id="cvTextContainer" class="hidden">
+                    <textarea id="cvTextInput" rows="5" data-i18n="cvPlaceholder" placeholder="Tempel isi CV, pengalaman kerja, atau proyek kamu di sini..."
+                        class="themed-input w-full rounded-2xl p-4 text-sm"></textarea>
+                </div>
+            </div>
+
+            <!-- Step 3: Microphone Access -->
+            <div class="p-4 rounded-2xl sub-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-xl accent-pill flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-microphone"></i>
+                    </div>
+                    <div class="text-xs">
+                        <p class="font-bold text-main text-sm" data-i18n="micReqTitle">Akses Mikrofon & Headset</p>
+                        <p class="text-sub mt-0.5" id="micPremiseDetail" data-i18n="micReqDesc">Aktifkan izin mikrofon agar HRD dapat mendengar jawabanmu.</p>
+                    </div>
+                </div>
+                <button type="button" id="btnReqMic" onclick="requestMicAccessExplicit()" class="ctrl-btn px-4 py-2.5 rounded-xl text-xs font-bold shrink-0" data-i18n="btnReqMic">
+                    Izinkan Mikrofon
+                </button>
+            </div>
+
+            <!-- Start CTA -->
+            <button type="button" id="btnStart" onclick="startInterview()" disabled class="w-full sub-card text-dim font-bold py-4 rounded-2xl transition cursor-not-allowed flex items-center justify-center gap-2.5 text-base">
+                <i class="fa-solid fa-lock" id="startIcon"></i>
+                <span id="btnStartText" data-i18n="btnStartText">Izinkan Mikrofon Terlebih Dahulu</span>
+            </button>
+        </section>
+
+        <!-- =========================================================
+             VIEW 2: INTERVIEW STUDIO ROOM
+        ========================================================= -->
+        <section id="interviewView" class="hidden glass-panel p-6 md:p-8 rounded-3xl flex flex-col justify-between min-h-[600px] relative">
+            <!-- Top Session Bar -->
+            <div class="w-full flex flex-wrap gap-3 justify-between items-center border-b border-divider pb-4">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold accent-text uppercase tracking-widest">
+                            <span class="w-2 h-2 rounded-full bg-brand-500 animate-ping"></span>
+                            <span data-i18n="liveSession">Sesi Suara Langsung</span>
+                        </span>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded-md sub-card text-sub" id="lockedSessionBadge">
+                            <i class="fa-solid fa-lock text-[9px] mr-1 accent-text"></i>ID &bull; DARK
+                        </span>
+                    </div>
+                    <h3 class="text-lg md:text-xl font-extrabold text-main mt-1" id="displayRole">Position</h3>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="hidden sm:flex items-center gap-2.5 px-3.5 py-2 rounded-xl sub-card text-xs font-mono text-main">
+                        <span id="questionCounter" class="font-bold accent-text">Q1</span>
+                        <span class="text-dim">|</span>
+                        <span id="sessionTimer">00:00</span>
+                    </div>
+
+                    <button type="button" id="btnReplayAudio" onclick="replayLastAiQuestion()" class="ctrl-btn text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5" title="Replay HRD Voice">
+                        <i class="fa-solid fa-volume-high accent-text"></i>
+                        <span class="hidden md:inline" data-i18n="btnReplay">Ulangi Suara</span>
+                    </button>
+
+                    <button type="button" onclick="endInterviewAndEvaluate()" class="bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/40 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                        <span data-i18n="btnEnd">Selesai & Evaluasi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Center AI Orb & Equalizer -->
+            <div class="my-6 flex flex-col items-center justify-center text-center">
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute w-48 h-48 rounded-full border border-divider"></div>
+                    <div id="orbRing" class="absolute w-40 h-40 rounded-full bg-brand-500/20 animate-pulse-ring"></div>
+                    <div id="orbCore" class="relative w-28 h-28 rounded-full bg-gradient-to-tr from-brand-600 to-emerald-400 shadow-2xl shadow-brand-500/30 flex items-center justify-center text-gray-950 text-4xl transition-all duration-300">
+                        <i id="orbIcon" class="fa-solid fa-user-tie"></i>
+                    </div>
+                </div>
+
+                <!-- 7-Bar Audio Equalizer -->
+                <div id="audioWave" class="flex items-center justify-center gap-1.5 h-7 mt-5">
+                    <span class="wave-bar bg-brand-500"></span>
+                    <span class="wave-bar bg-brand-500"></span>
+                    <span class="wave-bar bg-brand-500"></span>
+                    <span class="wave-bar bg-brand-500"></span>
+                    <span class="wave-bar bg-brand-500"></span>
+                    <span class="wave-bar bg-brand-500"></span>
+                    <span class="wave-bar bg-brand-500"></span>
+                </div>
+
+                <div class="mt-2">
+                    <h4 id="orbStatusTitle" class="text-lg font-extrabold text-main">HRD Sedang Berbicara...</h4>
+                    <p id="orbStatusDesc" class="text-xs text-sub mt-1 max-w-md">Dengarkan pertanyaan, lalu ketuk mikrofon untuk menjawab.</p>
+                </div>
+            </div>
+
+            <!-- Live Conversation Feed -->
+            <div class="w-full sub-card rounded-2xl p-4 my-2 space-y-2.5 max-h-44 overflow-y-auto custom-scrollbar" id="chatFeedContainer">
+                <div class="flex items-center justify-between text-[11px] text-sub font-semibold border-b border-divider pb-1.5">
+                    <span><i class="fa-solid fa-closed-captioning accent-text mr-1.5"></i><span data-i18n="transcriptTitle">Log Percakapan Langsung</span></span>
+                    <span class="font-mono text-[10px] accent-text" id="sttEngineBadge">STT: id-ID Ready</span>
+                </div>
+                <div id="chatFeed" class="space-y-2.5 text-xs leading-relaxed">
+                    <p class="italic text-dim" data-i18n="transcriptEmpty">Menyiapkan pertanyaan pertama...</p>
+                </div>
+            </div>
+
+            <!-- Bottom Mic Controller & Quick Text Fallback -->
+            <div class="w-full flex flex-col items-center gap-3 mt-4 pt-2">
+                <button type="button" id="micBtn" onclick="toggleManualMic()" class="w-16 h-16 rounded-full ctrl-btn border-2 flex items-center justify-center text-xl transition-all shadow-xl">
+                    <i id="micIcon" class="fa-solid fa-microphone-slash"></i>
+                </button>
+                <span id="micHelpText" class="text-xs text-sub font-medium text-center" data-i18n="micHelpText">Ketuk Mikrofon untuk Menjawab (Atau Tekan Spasi)</span>
+
+                <form onsubmit="submitTypedAnswer(event)" class="w-full max-w-xl flex items-center gap-2 mt-1">
+                    <input type="text" id="manualTextAnswer" data-i18n="manualInputPlaceholder" placeholder="Atau ketik jawaban di sini lalu tekan Enter..."
+                        class="themed-input flex-1 rounded-xl px-3.5 py-2 text-xs">
+                    <button type="submit" id="btnSubmitTyped" class="ctrl-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-paper-plane accent-text"></i>
+                        <span data-i18n="btnSendText">Kirim</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VIEW 3: HONEST EVALUATION REPORT
+        ========================================================= -->
+        <section id="evaluationView" class="hidden glass-panel p-6 md:p-9 rounded-3xl space-y-6">
+            <div class="border-b border-divider pb-5 flex flex-wrap gap-4 justify-between items-start">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold accent-text uppercase tracking-widest">
+                        <i class="fa-solid fa-clipboard-check"></i> <span data-i18n="evalHeader">Rapor Penilaian Wawancara</span>
+                    </span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-main mt-1" data-i18n="evalTitle">Evaluasi Objektif & Feedback</h2>
+                    <p class="text-xs text-sub mt-1" id="evalMetaSubtitle">Posisi: -</p>
+                </div>
+
+                <div class="flex gap-2" id="evalActionButtons">
+                    <button type="button" onclick="downloadEvaluationImage()" class="accent-bg font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-lg">
+                        <i class="fa-solid fa-download"></i> <span data-i18n="btnSave">Simpan Rapor</span>
+                    </button>
+                    <button type="button" onclick="resetApp()" class="ctrl-btn text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left accent-text"></i> <span data-i18n="btnRestart">Sesi Baru</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Overall Verdict Banner -->
+            <div class="sub-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-brand-500">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-dim" data-i18n="verdictLabel">Kesimpulan Rekruter</span>
+                        <span id="gradeBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md accent-pill">--</span>
+                    </div>
+                    <p class="text-sm font-bold text-main leading-relaxed" id="evalVerdict">Menganalisis keseluruhan performa jawaban...</p>
+                </div>
+                <div class="sm:text-right shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-divider">
+                    <span class="text-[10px] font-mono text-dim block" data-i18n="avgScoreLabel">SKOR RATA-RATA</span>
+                    <div class="text-3xl font-black accent-text font-mono" id="scoreAverage">--</div>
+                </div>
+            </div>
+
+            <!-- 3 Calibrated Score Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="sub-card p-5 rounded-2xl">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-sub font-semibold" data-i18n="scoreRel">Relevansi & Substansi</span>
+                        <i class="fa-solid fa-bullseye accent-text text-sm"></i>
+                    </div>
+                    <div class="text-3xl font-black accent-text font-mono" id="scoreRelevance">0/100</div>
+                    <div class="w-full h-2 bg-slate-800/40 rounded-full mt-3 overflow-hidden">
+                        <div id="barRelevance" class="h-full bg-brand-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="sub-card p-5 rounded-2xl">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-sub font-semibold" data-i18n="scoreStr">Struktur Jawaban (STAR)</span>
+                        <i class="fa-solid fa-layer-group text-emerald-400 text-sm"></i>
+                    </div>
+                    <div class="text-3xl font-black text-emerald-400 font-mono" id="scoreStructure">0/100</div>
+                    <div class="w-full h-2 bg-slate-800/40 rounded-full mt-3 overflow-hidden">
+                        <div id="barStructure" class="h-full bg-emerald-400 rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="sub-card p-5 rounded-2xl">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-sub font-semibold" data-i18n="scoreCla">Kejelasan & Ketegasan</span>
+                        <i class="fa-solid fa-comment-dots text-sky-400 text-sm"></i>
+                    </div>
+                    <div class="text-3xl font-black text-sky-400 font-mono" id="scoreClarity">0/100</div>
+                    <div class="w-full h-2 bg-slate-800/40 rounded-full mt-3 overflow-hidden">
+                        <div id="barClarity" class="h-full bg-sky-400 rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Candid Feedback -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="weakness-box p-5 rounded-2xl">
+                    <h3 class="font-bold weakness-title text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span data-i18n="evalWeakTitle">Catatan Kritis & Kelemahan</span>
+                    </h3>
+                    <ul id="evalWeaknesses" class="list-disc list-inside text-xs text-main mt-3 space-y-2 leading-relaxed">
+                        <li>Memuat evaluasi objektif...</li>
+                    </ul>
+                </div>
+
+                <div class="strength-box p-5 rounded-2xl">
+                    <h3 class="font-bold strength-title text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span data-i18n="evalStrTitle">Poin Kuat yang Terbukti</span>
+                    </h3>
+                    <ul id="evalStrengths" class="list-disc list-inside text-xs text-main mt-3 space-y-2 leading-relaxed">
+                        <li>Memuat evaluasi objektif...</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Concrete STAR Rewrite -->
+            <div class="sub-card p-5 rounded-2xl">
+                <h3 class="font-bold accent-text text-sm flex items-center gap-2 mb-2.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span data-i18n="evalRecTitle">Contoh Perbaikan Jawaban (Metode STAR)</span>
+                </h3>
+                <div id="evalRecommendations" class="text-xs text-main space-y-2.5 leading-relaxed">
+                    Menyusun contoh perbaikan jawaban...
+                </div>
+            </div>
+
+            <!-- Export Watermark -->
+            <div class="text-center pt-3 border-t border-divider text-[10px] font-mono font-bold text-dim uppercase tracking-widest hidden" id="watermark">
+                Interview AI Honest Assessment &bull; Developed by @raihanalthr
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-divider py-5 mt-4 text-center text-xs text-dim">
+        <p>Interview AI &copy; 2026 &bull; Developed by <span class="text-sub font-semibold">@raihanalthr</span></p>
+    </footer>
+
+    <!-- =========================================================
+         MODULAR APPLICATION SCRIPT
+    ========================================================= -->
+    <script>
+        /* =========================================================
+           1. CONFIGURATION & FINITE STATE MACHINE
+        ========================================================= */
+        const API_CONFIG = {
+            endpoint: "/api/chat",
+            model: "qwen/qwen3.8-27b",
+            temperature: 0.5,
+            maxCvChars: 8000,
+            maxFileBytes: 5 * 1024 * 1024
+        };
+
+        const THEMES = ['dark', 'light', 'ocean'];
+
+        // Finite State Machine: 'IDLE' | 'SPEAKING' | 'LISTENING' | 'FINALIZING' | 'PROCESSING'
+        const state = {
+            mode: 'IDLE',
+            lang: 'id',
+            theme: 'dark',
+            cvMode: 'file',
+            cvContent: '',
+            targetRole: '',
+            chatHistory: [],
+            lastAiMessage: '',
+            isSessionLocked: false,
+            micGranted: false,
+            sttSupported: Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+
+            // TTS Engine State
+            lockedVoices: { id: null, en: null },
+            sessionVoice: null,
+            activeUtterance: null,
+            speechQueue: [],
+            keepAliveTimer: null,
+            watchdogTimer: null,
+
+            // Self-Healing STT Engine State
+            recognition: null,
+            manualStopRequested: false,
+            finalizedTurn: false,
+            restartAttempts: 0,
+            restartTimer: null,
+            stopFlushTimer: null,
+            finalTranscript: '',
+            interimTranscript: '',
+
+            // Session Metrics
+            questionCount: 0,
+            secondsElapsed: 0,
+            timerInterval: null
+        };
+
+        /* =========================================================
+           2. LOCALIZATION DICTIONARY (ID & EN)
+        ========================================================= */
+        const i18n = {
+            id: {
+                appDesc: "Simulator Wawancara Suara Profesional",
+                themeDark: "Gelap",
+                themeLight: "Terang",
+                themeOcean: "Samudra",
+                setupBadge: "Persiapan Sesi",
+                setupTitle: "Konfigurasi Simulasi Wawancara",
+                setupDesc: "Pilih tema & bahasa di kanan atas sebelum mulai. Keduanya akan dikunci otomatis selama sesi berjalan.",
+                roleLabel: "Posisi Pekerjaan Yang Dilamar *",
+                rolePlaceholder: "Contoh: Frontend Developer, UI/UX Designer, Customer Support",
+                cvLabel: "Bahan Curriculum Vitae (CV) *",
+                btnFile: "Upload File (PDF/DOCX/TXT)",
+                btnText: "Copy Paste Teks CV",
+                cvDropzone: "Klik atau seret file CV ke sini (.pdf, .docx, .txt)",
+                cvDropzoneSub: "Maksimal ukuran file 5MB",
+                cvPlaceholder: "Tempel isi CV, pengalaman kerja, atau proyek kamu di sini...",
+                micReqTitle: "Akses Mikrofon & Headset",
+                micReqDesc: "Aktifkan izin mikrofon agar HRD dapat mendengar jawabanmu.",
+                btnReqMic: "Izinkan Mikrofon",
+                micActiveDesc: "Mikrofon siap digunakan untuk wawancara.",
+                btnMicActive: "Aktif ✓",
+                btnStartText: "Izinkan Mikrofon Terlebih Dahulu",
+                btnStartReady: "Mulai Simulasi Wawancara",
+                liveSession: "Sesi Suara Langsung",
+                btnReplay: "Ulangi Suara",
+                btnEnd: "Selesai & Evaluasi",
+                transcriptTitle: "Log Percakapan Langsung",
+                transcriptEmpty: "Menyiapkan pertanyaan pertama...",
+                micHelpText: "Ketuk Mikrofon untuk Menjawab (Atau Tekan Spasi)",
+                manualInputPlaceholder: "Atau ketik jawaban di sini lalu tekan Enter...",
+                btnSendText: "Kirim",
+                evalHeader: "Rapor Penilaian Wawancara",
+                evalTitle: "Evaluasi Objektif & Feedback",
+                verdictLabel: "Kesimpulan Rekruter",
+                avgScoreLabel: "SKOR RATA-RATA",
+                btnRestart: "Sesi Baru",
+                btnSave: "Simpan Rapor",
+                scoreRel: "Relevansi & Substansi",
+                scoreStr: "Struktur Jawaban (STAR)",
+                scoreCla: "Kejelasan & Ketegasan",
+                evalWeakTitle: "Catatan Kritis & Kelemahan",
+                evalStrTitle: "Poin Kuat yang Terbukti",
+                evalRecTitle: "Contoh Perbaikan Jawaban (Metode STAR)",
+                evalLoadingVerdict: "Menganalisis keseluruhan performa jawaban...",
+                evalLoadingItem: "Memuat evaluasi objektif...",
+                evalLoadingStar: "Menyusun contoh perbaikan jawaban..."
+            },
+            en: {
+                appDesc: "Professional Voice Interview Simulator",
+                themeDark: "Dark",
+                themeLight: "Light",
+                themeOcean: "Ocean",
+                setupBadge: "Session Setup",
+                setupTitle: "Interview Simulation Setup",
+                setupDesc: "Select your theme & language in the top-right before starting. Both lock automatically during the session.",
+                roleLabel: "Target Job Role *",
+                rolePlaceholder: "Example: Frontend Developer, UI/UX Designer, Data Analyst",
+                cvLabel: "Curriculum Vitae (CV) Content *",
+                btnFile: "Upload File (PDF/DOCX/TXT)",
+                btnText: "Paste CV Text",
+                cvDropzone: "Click or drag CV file here (.pdf, .docx, .txt)",
+                cvDropzoneSub: "Max file size 5MB",
+                cvPlaceholder: "Paste your CV, work experience, or projects here...",
+                micReqTitle: "Microphone & Headset Access",
+                micReqDesc: "Grant microphone permission so the interviewer can hear your answers.",
+                btnReqMic: "Allow Microphone",
+                micActiveDesc: "Microphone is active and ready.",
+                btnMicActive: "Active ✓",
+                btnStartText: "Allow Microphone First",
+                btnStartReady: "Start Interview Simulation",
+                liveSession: "Live Voice Session",
+                btnReplay: "Replay Voice",
+                btnEnd: "End & Evaluate",
+                transcriptTitle: "Live Conversation Log",
+                transcriptEmpty: "Preparing first question...",
+                micHelpText: "Tap Mic to Answer (Or Press Spacebar)",
+                manualInputPlaceholder: "Or type your answer here and press Enter...",
+                btnSendText: "Send",
+                evalHeader: "Interview Assessment Report",
+                evalTitle: "Objective Evaluation & Feedback",
+                verdictLabel: "Recruiter Verdict",
+                avgScoreLabel: "AVERAGE SCORE",
+                btnRestart: "New Session",
+                btnSave: "Save Report",
+                scoreRel: "Relevance & Substance",
+                scoreStr: "Answer Structure (STAR)",
+                scoreCla: "Clarity & Confidence",
+                evalWeakTitle: "Critical Notes & Weaknesses",
+                evalStrTitle: "Proven Strengths",
+                evalRecTitle: "Concrete Answer Rewrite (STAR Method)",
+                evalLoadingVerdict: "Analyzing overall interview performance...",
+                evalLoadingItem: "Loading objective assessment...",
+                evalLoadingStar: "Drafting concrete STAR rewrite..."
+            }
+        };
+
+        /* =========================================================
+           3. INITIALIZATION, THEME & LANGUAGE LOCK CONTROLS
+        ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            initVoiceRegistry();
+            updateUIText();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !document.getElementById('interviewView').classList.contains('hidden')) {
+                const tag = document.activeElement?.tagName;
+                if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'BUTTON') {
+                    e.preventDefault();
+                    toggleManualMic();
+                }
+            }
+        });
+
+        function showToast(msg, iconClass = 'fa-solid fa-circle-info') {
+            const toast = document.getElementById('toastBanner');
+            document.getElementById('toastIcon').className = `${iconClass} accent-text text-sm`;
+            document.getElementById('toastText').innerText = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._hideTimer);
+            toast._hideTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        function getLocaleCode() {
+            return state.lang === 'id' ? 'id-ID' : 'en-US';
+        }
+
+        function updateUIText() {
+            const dict = i18n[state.lang];
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (!dict[key]) return;
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.placeholder = dict[key];
+                } else {
+                    el.innerHTML = dict[key];
+                }
+            });
+
+            document.getElementById('activeLangTag').innerText = state.lang === 'id'
+                ? 'Bahasa Aktif: Bahasa Indonesia'
+                : 'Active Language: English (US)';
+
+            const sttBadge = document.getElementById('sttEngineBadge');
+            if (sttBadge) {
+                sttBadge.innerText = state.sttSupported
+                    ? `STT: ${getLocaleCode()} Active`
+                    : 'STT: Text Fallback';
+            }
+
+            if (state.micGranted) {
+                document.getElementById('micPremiseDetail').innerText = dict.micActiveDesc;
+                document.getElementById('btnReqMic').innerText = dict.btnMicActive;
+                document.getElementById('btnStartText').innerText = dict.btnStartReady;
+            }
+
+            updateHeaderLockControls();
+        }
+
+        function updateHeaderLockControls() {
+            const dict = i18n[state.lang];
+            const themeKey = state.theme === 'dark' ? 'themeDark' : (state.theme === 'light' ? 'themeLight' : 'themeOcean');
+            document.getElementById('currentThemeText').innerText = dict[themeKey];
+            document.getElementById('currentLangText').innerText = state.lang === 'id' ? 'Bahasa Indonesia' : 'English (US)';
+
+            const btnTheme = document.getElementById('btnToggleTheme');
+            const iconTheme = document.getElementById('themeBtnIcon');
+            const btnLang = document.getElementById('btnToggleLang');
+            const iconLang = document.getElementById('langBtnIcon');
+
+            if (state.isSessionLocked) {
+                btnTheme.className = "ctrl-btn-locked text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2";
+                iconTheme.className = "fa-solid fa-lock text-dim";
+                btnTheme.title = state.lang === 'id'
+                    ? 'Tema dikunci selama sesi berlangsung. Klik "Sesi Baru" untuk mengganti tema.'
+                    : 'Theme is locked during the session. Click "New Session" to change theme.';
+
+                btnLang.className = "ctrl-btn-locked text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2";
+                iconLang.className = "fa-solid fa-lock text-dim";
+                btnLang.title = state.lang === 'id'
+                    ? 'Bahasa dikunci selama sesi berlangsung. Klik "Sesi Baru" untuk mengganti bahasa.'
+                    : 'Language is locked during the session. Click "New Session" to switch language.';
+            } else {
+                btnTheme.className = "ctrl-btn text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2 cursor-pointer";
+                iconTheme.className = "fa-solid fa-palette accent-text";
+                btnTheme.title = "";
+
+                btnLang.className = "ctrl-btn text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2 cursor-pointer";
+                iconLang.className = "fa-solid fa-globe accent-text";
+                btnLang.title = "";
+            }
+        }
+
+        function toggleTheme() {
+            if (state.isSessionLocked) {
+                showToast(
+                    state.lang === 'id'
+                        ? 'Tema dikunci selama sesi wawancara. Klik "Sesi Baru" untuk mengganti.'
+                        : 'Theme is locked during the interview. Click "New Session" to switch.',
+                    'fa-solid fa-lock'
+                );
+                return;
+            }
+
+            const nextIdx = (THEMES.indexOf(state.theme) + 1) % THEMES.length;
+            state.theme = THEMES[nextIdx];
+
+            document.body.classList.remove('theme-light', 'theme-ocean');
+            if (state.theme !== 'dark') {
+                document.body.classList.add(`theme-${state.theme}`);
+            }
+            updateUIText();
+        }
+
+        function toggleLanguage() {
+            if (state.isSessionLocked) {
+                showToast(
+                    state.lang === 'id'
+                        ? 'Bahasa dikunci selama sesi wawancara. Klik "Sesi Baru" untuk mengganti.'
+                        : 'Language is locked during the interview. Click "New Session" to switch.',
+                    'fa-solid fa-lock'
+                );
+                return;
+            }
+
+            state.lang = state.lang === 'id' ? 'en' : 'id';
+            document.documentElement.lang = state.lang;
+            initVoiceRegistry();
+            updateUIText();
+        }
+
+        /* =========================================================
+           4. FILE PARSING & VALIDATION (PDF / DOCX / TXT)
+        ========================================================= */
+        function switchCvMode(mode) {
+            state.cvMode = mode;
+            const btnFile = document.getElementById('btnModeFile');
+            const btnText = document.getElementById('btnModeText');
+            const containerFile = document.getElementById('cvFileContainer');
+            const containerText = document.getElementById('cvTextContainer');
+
+            const activeClass = "py-2.5 text-xs font-bold rounded-xl accent-pill transition flex items-center justify-center gap-2";
+            const inactiveClass = "py-2.5 text-xs font-bold rounded-xl sub-card text-sub hover:opacity-90 transition flex items-center justify-center gap-2";
+
+            if (mode === 'file') {
+                btnFile.className = activeClass;
+                btnText.className = inactiveClass;
+                containerFile.classList.remove('hidden');
+                containerText.classList.add('hidden');
+            } else {
+                btnText.className = activeClass;
+                btnFile.className = inactiveClass;
+                containerText.classList.remove('hidden');
+                containerFile.classList.add('hidden');
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('cvFileContainer').classList.add('dropzone-active');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('cvFileContainer').classList.remove('dropzone-active');
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            document.getElementById('cvFileContainer').classList.remove('dropzone-active');
+            const file = e.dataTransfer?.files?.[0];
+            if (file) processUploadedFile(file);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (file) processUploadedFile(file);
+        }
+
+        async function processUploadedFile(file) {
+            const statusEl = document.getElementById('fileUploadStatus');
+
+            if (file.size > API_CONFIG.maxFileBytes) {
+                state.cvContent = '';
+                statusEl.innerHTML = `<span class="text-red-400 font-bold">${
+                    state.lang === 'id' ? 'Ukuran file melebihi 5MB!' : 'File size exceeds 5MB!'
+                }</span>`;
+                return;
+            }
+
+            statusEl.innerText = state.lang === 'id' ? `Membaca: ${file.name}...` : `Reading: ${file.name}...`;
+
+            try {
+                let extracted = '';
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    extracted = await parsePDF(file);
+                } else if (file.name.toLowerCase().endsWith('.docx')) {
+                    extracted = await parseDOCX(file);
+                } else {
+                    extracted = await file.text();
+                }
+
+                const cleaned = extracted.replace(/\s+/g, ' ').trim();
+                if (!cleaned) {
+                    state.cvContent = '';
+                    statusEl.innerHTML = `<span class="text-red-400 font-bold">${
+                        state.lang === 'id'
+                            ? 'File kosong atau berupa gambar scan. Gunakan tab "Copy Paste Teks CV".'
+                            : 'Empty or scanned PDF detected. Please use "Paste CV Text".'
+                    }</span>`;
+                    return;
+                }
+
+                state.cvContent = cleaned.slice(0, API_CONFIG.maxCvChars);
+                statusEl.innerHTML = `<span class="accent-text font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(file.name)}</span>`;
+            } catch (err) {
+                console.error("File parse error:", err);
+                state.cvContent = '';
+                statusEl.innerText = state.lang === 'id' ? "Gagal membaca file CV." : "Failed to read CV file.";
+            }
+        }
+
+        function parsePDF(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async function() {
+                    try {
+                        const typedarray = new Uint8Array(this.result);
+                        const pdf = await pdfjsLib.getDocument(typedarray).promise;
+                        let text = '';
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const content = await page.getTextContent();
+                            text += content.items.map(item => item.str).join(' ') + '\n';
+                        }
+                        resolve(text);
+                    } catch (e) { reject(e); }
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function parseDOCX(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    mammoth.extractRawText({ arrayBuffer: event.target.result })
+                        .then(result => resolve(result.value))
+                        .catch(reject);
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        /* =========================================================
+           5. TTS VOICE ENGINE (CHUNKED + ANTI-CUTOFF + WARMUP)
+        ========================================================= */
+        function initVoiceRegistry() {
+            if (!('speechSynthesis' in window)) return;
+
+            const pickVoices = () => {
+                const allVoices = window.speechSynthesis.getVoices();
+                if (!allVoices.length) return;
+
+                const idVoices = allVoices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('id'));
+                state.lockedVoices.id =
+                    idVoices.find(v => /google|natural|online|gadis|ardi/i.test(v.name)) ||
+                    idVoices[0] ||
+                    null;
+
+                const enVoices = allVoices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('en-us'));
+                const enFallback = allVoices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('en'));
+                state.lockedVoices.en =
+                    enVoices.find(v => /google|natural|online|aria|jenny|guy|samantha/i.test(v.name)) ||
+                    enVoices[0] ||
+                    enFallback[0] ||
+                    null;
+
+                if (state.isSessionLocked && !state.sessionVoice) {
+                    state.sessionVoice = state.lockedVoices[state.lang];
+                }
+            };
+
+            pickVoices();
+            window.speechSynthesis.onvoiceschanged = pickVoices;
+        }
+
+        function unlockSpeechAudioOnGesture() {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const warmup = new SpeechSynthesisUtterance(' ');
+                warmup.volume = 0;
+                warmup.lang = getLocaleCode();
+                window.speechSynthesis.speak(warmup);
+            } catch (_) {}
+        }
+
+        function splitTextIntoSpeechChunks(text) {
+            const cleaned = sanitizeForSpeech(text);
+            if (!cleaned) return [];
+
+            const rawSentences = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+            const chunks = [];
+            let buffer = '';
+
+            for (const s of rawSentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+                if ((buffer + ' ' + trimmed).trim().length <= 165) {
+                    buffer = (buffer + ' ' + trimmed).trim();
+                } else {
+                    if (buffer) chunks.push(buffer);
+                    buffer = trimmed;
+                }
+            }
+            if (buffer) chunks.push(buffer);
+            return chunks;
+        }
+
+        function speakText(text, onComplete) {
+            if (!('speechSynthesis' in window)) {
+                setEngineMode('IDLE');
+                if (onComplete) onComplete();
+                return;
+            }
+
+            abortListening();
+            stopSpeech();
+
+            if (!state.sessionVoice) {
+                initVoiceRegistry();
+                state.sessionVoice = state.lockedVoices[state.lang];
+            }
+
+            const chunks = splitTextIntoSpeechChunks(text);
+            if (!chunks.length) {
+                setEngineMode('IDLE');
+                if (onComplete) onComplete();
+                return;
+            }
+
+            state.speechQueue = chunks;
+            setEngineMode('SPEAKING');
+
+            clearInterval(state.keepAliveTimer);
+            state.keepAliveTimer = setInterval(() => {
+                if (state.mode === 'SPEAKING' && window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+                    window.speechSynthesis.pause();
+                    window.speechSynthesis.resume();
+                }
+            }, 9000);
+
+            const speakNextChunk = () => {
+                if (state.mode !== 'SPEAKING' || state.speechQueue.length === 0) {
+                    finishSpeechSequence(onComplete);
+                    return;
+                }
+
+                const chunkText = state.speechQueue.shift();
+                const utterance = new SpeechSynthesisUtterance(chunkText);
+
+                state.activeUtterance = utterance;
+                utterance.lang = getLocaleCode();
+                if (state.sessionVoice) {
+                    utterance.voice = state.sessionVoice;
+                }
+
+                utterance.rate = state.lang === 'id' ? 0.98 : 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+
+                let chunkSettled = false;
+                const advanceOnce = () => {
+                    if (chunkSettled) return;
+                    chunkSettled = true;
+                    clearTimeout(state.watchdogTimer);
+                    speakNextChunk();
+                };
+
+                utterance.onend = advanceOnce;
+                utterance.onerror = (e) => {
+                    if (e.error !== 'interrupted' && e.error !== 'canceled') {
+                        console.warn("TTS chunk warning:", e.error);
+                    }
+                    advanceOnce();
+                };
+
+                const estimatedMs = Math.max(4500, chunkText.length * 95);
+                clearTimeout(state.watchdogTimer);
+                state.watchdogTimer = setTimeout(advanceOnce, estimatedMs);
+
+                window.speechSynthesis.speak(utterance);
+            };
+
+            setTimeout(speakNextChunk, 80);
+        }
+
+        function finishSpeechSequence(onComplete) {
+            clearInterval(state.keepAliveTimer);
+            clearTimeout(state.watchdogTimer);
+            state.activeUtterance = null;
+            state.speechQueue = [];
+
+            if (state.mode === 'SPEAKING') {
+                setEngineMode('IDLE');
+            }
+            if (onComplete) onComplete();
+        }
+
+        function stopSpeech() {
+            clearInterval(state.keepAliveTimer);
+            clearTimeout(state.watchdogTimer);
+            state.speechQueue = [];
+            state.activeUtterance = null;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function replayLastAiQuestion() {
+            if (!state.lastAiMessage || state.mode === 'PROCESSING' || state.mode === 'FINALIZING') return;
+            speakText(state.lastAiMessage);
+        }
+
+        function sanitizeForSpeech(rawText) {
+            return rawText
+                .replace(/<think>[\s\S]*?<\/think>/gi, '')
+                .replace(/[*#_~`>\[\]]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        /* =========================================================
+           6. SELF-HEALING SPEECH-TO-TEXT ENGINE (ID-ID & EN-US)
+        ========================================================= */
+        async function requestMicAccessExplicit() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(track => track.stop());
+
+                state.micGranted = true;
+                document.getElementById('btnReqMic').className = "accent-bg px-4 py-2.5 rounded-xl font-bold text-xs shrink-0";
+
+                const btnStart = document.getElementById('btnStart');
+                btnStart.disabled = false;
+                btnStart.className = "w-full accent-bg font-extrabold py-4 rounded-2xl transition shadow-lg flex items-center justify-center gap-2.5 text-base cursor-pointer";
+                document.getElementById('startIcon').className = "fa-solid fa-play";
+
+                updateUIText();
+            } catch (err) {
+                console.error("Mic permission error:", err);
+                alert(state.lang === 'id'
+                    ? "Akses mikrofon ditolak! Mohon izinkan mikrofon pada ikon gembok di bilah alamat browser."
+                    : "Microphone access denied! Please allow microphone access in your browser site settings.");
+            }
+        }
+
+        function pickBestTranscriptAlternative(result) {
+            if (!result || result.length === 0) return '';
+            let bestText = result[0].transcript || '';
+            let bestScore = typeof result[0].confidence === 'number' ? result[0].confidence : 0.5;
+
+            for (let i = 1; i < result.length; i++) {
+                const altText = (result[i].transcript || '').trim();
+                const altConf = typeof result[i].confidence === 'number' ? result[i].confidence : 0;
+                if (altText && altConf > bestScore + 0.05) {
+                    bestText = altText;
+                    bestScore = altConf;
+                }
+            }
+            return bestText;
+        }
+
+        function normalizeTranscript(rawText, lang) {
+            let text = String(rawText || '').replace(/\s+/g, ' ').trim();
+            if (!text) return '';
+
+            if (lang === 'id') {
+                // Fix common Indonesian passive prefix splits produced by browser STT
+                text = text
+                    .replace(/\bdi\s+(kerjakan|buat|lakukan|kembangkan|kelola|gunakan|jalankan|selesaikan|terapkan|bangun|rancang|analisis|uji|perbaiki|tingkatkan)\b/gi, 'di$1')
+                    .replace(/\bke\s+(mampuan|butuhan|berhasilan|sempatan|giatan|ahlian|putusan|adaan)\b/gi, 'ke$1');
+            } else {
+                // Fix standalone pronoun "i" and common English contractions
+                text = text
+                    .replace(/\bi\b/g, 'I')
+                    .replace(/\bim\b/gi, "I'm")
+                    .replace(/\bive\b/gi, "I've")
+                    .replace(/\bid\b/gi, "I'd")
+                    .replace(/\bdont\b/gi, "don't")
+                    .replace(/\bcant\b/gi, "can't")
+                    .replace(/\bdidnt\b/gi, "didn't")
+                    .replace(/\bwont\b/gi, "won't")
+                    .replace(/\bits\b/gi, "it's");
+            }
+
+            // Capitalize first letter and ensure clean terminal punctuation
+            text = text.charAt(0).toUpperCase() + text.slice(1);
+            if (!/[.!?]$/.test(text)) {
+                text += '.';
+            }
+            return text;
+        }
+
+        function createFreshRecognizer() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return null;
+
+            const rec = new SpeechRecognition();
+            rec.lang = getLocaleCode();
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 3;
+
+            rec.onstart = () => {
+                if (state.mode !== 'LISTENING') return;
+                updateOrbUI(
+                    'listening',
+                    state.lang === 'id' ? 'Sedang Mendengarkan...' : 'Listening...',
+                    state.lang === 'id'
+                        ? 'Bicara dengan nada normal. Ketuk mikrofon lagi jika sudah selesai.'
+                        : 'Speak at a normal volume. Tap mic again when finished.'
+                );
+            };
+
+            rec.onresult = (event) => {
+                if (state.mode !== 'LISTENING' && state.mode !== 'FINALIZING') return;
+
+                let interim = '';
+                let finalChunk = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const result = event.results[i];
+                    if (result.isFinal) {
+                        const best = pickBestTranscriptAlternative(result);
+                        if (best) finalChunk += best + ' ';
+                    } else {
+                        interim += result[0].transcript;
+                    }
+                }
+
+                if (finalChunk) {
+                    state.finalTranscript = (state.finalTranscript + ' ' + finalChunk).replace(/\s+/g, ' ').trim();
+                    state.restartAttempts = 0;
+                }
+                state.interimTranscript = interim.trim();
+
+                const livePreview = (state.finalTranscript + ' ' + state.interimTranscript).trim();
+                if (livePreview) {
+                    updateInterimBubble(livePreview);
+                }
+            };
+
+            rec.onerror = (event) => {
+                const err = event.error;
+                if (err === 'no-speech') {
+                    // Normal pause; onend will safely restart if still listening
+                    return;
+                }
+                if (err === 'aborted') {
+                    return;
+                }
+                if (err === 'not-allowed' || err === 'service-not-allowed') {
+                    abortListening();
+                    showToast(
+                        state.lang === 'id'
+                            ? 'Izin mikrofon diblokir browser. Aktifkan izin mikrofon lalu coba lagi.'
+                            : 'Microphone permission blocked by browser. Please enable it and retry.',
+                        'fa-solid fa-microphone-slash'
+                    );
+                    return;
+                }
+                console.warn("STT engine notice:", err);
+            };
+
+            rec.onend = () => {
+                // Case 1: User manually stopped recording -> finalize & send
+                if (state.manualStopRequested || state.mode === 'FINALIZING') {
+                    finalizeStoppedSpeech();
+                    return;
+                }
+
+                // Case 2: Browser timed out mid-sentence while user is still answering -> preserve interim & self-heal
+                if (state.mode === 'LISTENING') {
+                    if (state.interimTranscript) {
+                        state.finalTranscript = (state.finalTranscript + ' ' + state.interimTranscript).replace(/\s+/g, ' ').trim();
+                        state.interimTranscript = '';
+                    }
+
+                    if (state.restartAttempts >= 20) {
+                        // Auto-commit long monologue safely instead of hanging
+                        state.manualStopRequested = true;
+                        finalizeStoppedSpeech();
+                        return;
+                    }
+
+                    state.restartAttempts++;
+                    clearTimeout(state.restartTimer);
+                    state.restartTimer = setTimeout(() => {
+                        if (state.mode !== 'LISTENING' || state.manualStopRequested) return;
+                        try {
+                            state.recognition = createFreshRecognizer();
+                            if (state.recognition) state.recognition.start();
+                        } catch (e) {
+                            console.warn("STT self-heal retry:", e);
+                        }
+                    }, 160);
+                }
+            };
+
+            return rec;
+        }
+
+        function startListening() {
+            if (!state.sttSupported) {
+                showToast(
+                    state.lang === 'id'
+                        ? 'Browser ini tidak mendukung suara ke teks. Gunakan kolom ketik di bawah.'
+                        : 'This browser does not support Speech-to-Text. Use the text box below.',
+                    'fa-solid fa-keyboard'
+                );
+                return;
+            }
+
+            stopSpeech();
+            clearTimeout(state.restartTimer);
+            clearTimeout(state.stopFlushTimer);
+
+            if (state.recognition) {
+                try { state.recognition.onend = null; state.recognition.abort(); } catch (_) {}
+                state.recognition = null;
+            }
+
+            state.finalTranscript = '';
+            state.interimTranscript = '';
+            state.manualStopRequested = false;
+            state.finalizedTurn = false;
+            state.restartAttempts = 0;
+
+            setEngineMode('LISTENING');
+
+            setTimeout(() => {
+                if (state.mode !== 'LISTENING') return;
+                const rec = createFreshRecognizer();
+                if (!rec) {
+                    setEngineMode('IDLE');
+                    return;
+                }
+                state.recognition = rec;
+                try {
+                    rec.start();
+                } catch (err) {
+                    console.error("STT start failure:", err);
+                    setEngineMode('IDLE');
+                }
+            }, 90);
+        }
+
+        function stopListeningAndSend() {
+            if (state.mode !== 'LISTENING') return;
+
+            state.manualStopRequested = true;
+            setEngineMode('FINALIZING');
+
+            clearTimeout(state.restartTimer);
+            clearTimeout(state.stopFlushTimer);
+
+            if (state.recognition) {
+                try {
+                    state.recognition.stop();
+                } catch (_) {
+                    finalizeStoppedSpeech();
+                    return;
+                }
+            }
+
+            // Guarantee finalization within 380ms even if browser delays onend
+            state.stopFlushTimer = setTimeout(() => {
+                finalizeStoppedSpeech();
+            }, 380);
+        }
+
+        function finalizeStoppedSpeech() {
+            if (state.finalizedTurn) return;
+            state.finalizedTurn = true;
+            state.manualStopRequested = false;
+
+            clearTimeout(state.restartTimer);
+            clearTimeout(state.stopFlushTimer);
+
+            if (state.recognition) {
+                try { state.recognition.onend = null; } catch (_) {}
+                state.recognition = null;
+            }
+
+            removeInterimBubble();
+
+            const rawCombined = (state.finalTranscript + ' ' + state.interimTranscript).replace(/\s+/g, ' ').trim();
+            state.finalTranscript = '';
+            state.interimTranscript = '';
+
+            const cleanAnswer = normalizeTranscript(rawCombined, state.lang);
+
+            if (cleanAnswer) {
+                appendChatMessage('user', cleanAnswer);
+                handleUserSpeechInput(cleanAnswer);
+            } else {
+                setEngineMode('IDLE');
+                updateOrbUI(
+                    'idle',
+                    state.lang === 'id' ? 'Suara Tidak Terdeteksi' : 'No Speech Detected',
+                    state.lang === 'id'
+                        ? 'Ketuk mikrofon untuk mencoba lagi, atau ketik jawaban di bawah.'
+                        : 'Tap mic to try again, or type your answer below.'
+                );
+            }
+        }
+
+        function abortListening() {
+            state.manualStopRequested = true;
+            state.finalizedTurn = true;
+            clearTimeout(state.restartTimer);
+            clearTimeout(state.stopFlushTimer);
+
+            if (state.recognition) {
+                try {
+                    state.recognition.onend = null;
+                    state.recognition.abort();
+                } catch (_) {}
+                state.recognition = null;
+            }
+
+            state.finalTranscript = '';
+            state.interimTranscript = '';
+            removeInterimBubble();
+
+            if (state.mode === 'LISTENING' || state.mode === 'FINALIZING') {
+                setEngineMode('IDLE');
+            }
+        }
+
+        function toggleManualMic() {
+            if (state.mode === 'PROCESSING' || state.mode === 'FINALIZING') return;
+
+            if (state.mode === 'SPEAKING') {
+                stopSpeech();
+                startListening();
+                return;
+            }
+
+            if (state.mode === 'LISTENING') {
+                stopListeningAndSend();
+            } else {
+                startListening();
+            }
+        }
+
+        function submitTypedAnswer(event) {
+            event.preventDefault();
+            if (state.mode === 'PROCESSING' || state.mode === 'FINALIZING') return;
+
+            const inputEl = document.getElementById('manualTextAnswer');
+            const typedText = normalizeTranscript(inputEl.value, state.lang);
+            if (!typedText) return;
+
+            stopSpeech();
+            abortListening();
+            inputEl.value = '';
+
+            appendChatMessage('user', typedText);
+            handleUserSpeechInput(typedText);
+        }
+
+        /* =========================================================
+           7. ENGINE STATE SYNC & VISUALIZER UI
+        ========================================================= */
+        function setEngineMode(newMode) {
+            state.mode = newMode;
+            const micBtn = document.getElementById('micBtn');
+            const typedBtn = document.getElementById('btnSubmitTyped');
+            const busy = newMode === 'PROCESSING' || newMode === 'FINALIZING';
+
+            if (micBtn) micBtn.disabled = busy;
+            if (typedBtn) typedBtn.disabled = busy;
+
+            if (newMode === 'SPEAKING') {
+                updateOrbUI(
+                    'speaking',
+                    state.lang === 'id' ? 'HRD Sedang Berbicara...' : 'Interviewer is Speaking...',
+                    state.lang === 'id' ? 'Dengarkan pertanyaan. (Ketuk mic untuk langsung menjawab)' : 'Listen carefully. (Tap mic to answer right away)'
+                );
+            } else if (newMode === 'FINALIZING') {
+                updateOrbUI(
+                    'thinking',
+                    state.lang === 'id' ? 'Menyimpan Jawaban...' : 'Finalizing Answer...',
+                    ''
+                );
+            } else if (newMode === 'PROCESSING') {
+                updateOrbUI(
+                    'thinking',
+                    state.lang === 'id' ? 'HRD Sedang Merespons...' : 'Interviewer is Thinking...',
+                    ''
+                );
+            } else if (newMode === 'IDLE') {
+                updateOrbUI(
+                    'idle',
+                    state.lang === 'id' ? 'Giliran Anda Menjawab' : 'Your Turn to Answer',
+                    state.lang === 'id' ? 'Ketuk tombol mikrofon untuk mulai merekam jawaban.' : 'Tap the microphone button to start answering.'
+                );
+            }
+        }
+
+        function updateOrbUI(visualMode, title, desc) {
+            const orbRing = document.getElementById('orbRing');
+            const orbCore = document.getElementById('orbCore');
+            const orbIcon = document.getElementById('orbIcon');
+            const micBtn = document.getElementById('micBtn');
+            const wave = document.getElementById('audioWave');
+
+            document.getElementById('orbStatusTitle').innerText = title;
+            document.getElementById('orbStatusDesc').innerText = desc;
+
+            const presets = {
+                speaking: {
+                    ring: "absolute w-44 h-44 rounded-full bg-brand-500/35 animate-pulse-ring",
+                    core: "relative w-28 h-28 rounded-full bg-gradient-to-tr from-brand-500 to-emerald-300 shadow-2xl shadow-brand-500/45 flex items-center justify-center text-gray-950 text-4xl scale-105 transition-all duration-300",
+                    icon: "fa-solid fa-volume-high",
+                    mic: "w-16 h-16 rounded-full ctrl-btn border-2 border-brand-500/60 accent-text flex items-center justify-center text-xl transition shadow-xl",
+                    waveClass: "flex items-center justify-center gap-1.5 h-7 mt-5 wave-active",
+                    barColor: "wave-bar bg-brand-500"
+                },
+                listening: {
+                    ring: "absolute w-44 h-44 rounded-full bg-red-500/35 animate-pulse-ring",
+                    core: "relative w-28 h-28 rounded-full bg-gradient-to-tr from-red-600 to-rose-400 shadow-2xl shadow-red-500/50 flex items-center justify-center text-white text-4xl scale-105 transition-all duration-300",
+                    icon: "fa-solid fa-microphone animate-pulse",
+                    mic: "w-16 h-16 rounded-full bg-red-500 border-2 border-red-300 text-white flex items-center justify-center text-xl transition shadow-xl animate-pulse",
+                    waveClass: "flex items-center justify-center gap-1.5 h-7 mt-5 wave-active",
+                    barColor: "wave-bar bg-red-400"
+                },
+                thinking: {
+                    ring: "absolute w-40 h-40 rounded-full bg-sky-500/20 animate-spin",
+                    core: "relative w-28 h-28 rounded-full bg-gradient-to-tr from-sky-600 to-indigo-400 shadow-2xl flex items-center justify-center text-white text-4xl transition-all duration-300",
+                    icon: "fa-solid fa-brain animate-pulse",
+                    mic: "w-16 h-16 rounded-full sub-card border-2 border-divider text-dim flex items-center justify-center text-xl transition cursor-not-allowed",
+                    waveClass: "flex items-center justify-center gap-1.5 h-7 mt-5",
+                    barColor: "wave-bar bg-sky-400"
+                },
+                idle: {
+                    ring: "absolute w-40 h-40 rounded-full bg-brand-500/15 animate-pulse-ring",
+                    core: "relative w-28 h-28 rounded-full bg-gradient-to-tr from-brand-600 to-emerald-400 shadow-2xl shadow-brand-500/25 flex items-center justify-center text-gray-950 text-4xl transition-all duration-300",
+                    icon: "fa-solid fa-microphone-slash",
+                    mic: "w-16 h-16 rounded-full ctrl-btn border-2 flex items-center justify-center text-xl transition shadow-xl",
+                    waveClass: "flex items-center justify-center gap-1.5 h-7 mt-5",
+                    barColor: "wave-bar bg-slate-500/50"
+                }
+            };
+
+            const cfg = presets[visualMode] || presets.idle;
+            orbRing.className = cfg.ring;
+            orbCore.className = cfg.core;
+            orbIcon.className = cfg.icon;
+            micBtn.className = cfg.mic;
+            wave.className = cfg.waveClass;
+            wave.querySelectorAll('.wave-bar').forEach(bar => bar.className = cfg.barColor);
+        }
+
+        function appendChatMessage(sender, text) {
+            const feed = document.getElementById('chatFeed');
+            if (feed.querySelector('.italic')) feed.innerHTML = '';
+
+            const isAI = sender === 'ai';
+            const wrapper = document.createElement('div');
+            wrapper.className = isAI
+                ? "p-3 rounded-xl accent-pill text-main"
+                : "p-3 rounded-xl sub-card text-main ml-5";
+
+            const roleLabel = isAI
+                ? `<span class="font-bold accent-text block text-[10px] uppercase tracking-wider mb-0.5">HRD</span>`
+                : `<span class="font-bold text-sky-400 block text-[10px] uppercase tracking-wider mb-0.5">${state.lang === 'id' ? 'Anda' : 'You'}</span>`;
+
+            wrapper.innerHTML = `${roleLabel}<p>${escapeHtml(text)}</p>`;
+            feed.appendChild(wrapper);
+
+            const container = document.getElementById('chatFeedContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function updateInterimBubble(text) {
+            const feed = document.getElementById('chatFeed');
+            let interimEl = document.getElementById('interimBubble');
+            if (!interimEl) {
+                interimEl = document.createElement('div');
+                interimEl.id = 'interimBubble';
+                interimEl.className = "p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-sub ml-5 italic";
+                feed.appendChild(interimEl);
+            }
+            interimEl.innerText = `"${text}..."`;
+            const container = document.getElementById('chatFeedContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeInterimBubble() {
+            const interimEl = document.getElementById('interimBubble');
+            if (interimEl) interimEl.remove();
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function startSessionTimer() {
+            clearInterval(state.timerInterval);
+            state.secondsElapsed = 0;
+            updateTimerDisplay();
+            state.timerInterval = setInterval(() => {
+                state.secondsElapsed++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(state.secondsElapsed / 60)).padStart(2, '0');
+            const secs = String(state.secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('sessionTimer').innerText = `${mins}:${secs}`;
+        }
+
+        /* =========================================================
+           8. GROQ SERVERLESS PROXY CLIENT (/api/chat)
+        ========================================================= */
+        async function callGroqAPI(systemInstruction, messages, options = {}) {
+            const payload = {
+                model: API_CONFIG.model,
+                messages: [{ role: "system", content: systemInstruction }, ...messages],
+                temperature: options.temperature ?? API_CONFIG.temperature,
+                jsonMode: Boolean(options.jsonMode)
+            };
+
+            const response = await fetch(API_CONFIG.endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error?.message || `HTTP ${response.status}`);
+            }
+
+            const rawReply = data.choices?.[0]?.message?.content || '';
+            return rawReply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        }
+
+        /* =========================================================
+           9. INTERVIEW ORCHESTRATOR
+        ========================================================= */
+        async function startInterview() {
+            if (state.mode === 'PROCESSING') return;
+
+            const roleInput = document.getElementById('targetRole').value.trim();
+            if (!roleInput) {
+                alert(state.lang === 'id' ? 'Isi posisi pekerjaan terlebih dahulu!' : 'Please enter the target job role!');
+                return;
+            }
+
+            if (state.cvMode === 'text') {
+                state.cvContent = document.getElementById('cvTextInput').value.trim().slice(0, API_CONFIG.maxCvChars);
+            }
+            if (!state.cvContent) {
+                alert(state.lang === 'id' ? 'Masukkan CV kamu terlebih dahulu!' : 'Please upload or paste your CV first!');
+                return;
+            }
+
+            // Unlock browser TTS audio during user click gesture
+            unlockSpeechAudioOnGesture();
+
+            // Lock theme & language for the entire session
+            state.isSessionLocked = true;
+            initVoiceRegistry();
+            state.sessionVoice = state.lockedVoices[state.lang];
+            updateHeaderLockControls();
+
+            state.targetRole = roleInput;
+            state.chatHistory = [];
+            state.lastAiMessage = '';
+            state.questionCount = 1;
+
+            const dict = i18n[state.lang];
+            const themeLabel = state.theme === 'dark' ? dict.themeDark : (state.theme === 'light' ? dict.themeLight : dict.themeOcean);
+
+            document.getElementById('setupView').classList.add('hidden');
+            document.getElementById('interviewView').classList.remove('hidden');
+            document.getElementById('displayRole').innerText = state.targetRole;
+            document.getElementById('questionCounter').innerText = `Q${state.questionCount}`;
+            document.getElementById('lockedSessionBadge').innerHTML =
+                `<i class="fa-solid fa-lock text-[9px] mr-1 accent-text"></i>${state.lang.toUpperCase()} &bull; ${themeLabel.toUpperCase()}`;
+            document.getElementById('chatFeed').innerHTML = `<p class="italic text-dim">${dict.transcriptEmpty}</p>`;
+
+            startSessionTimer();
+            setEngineMode('PROCESSING');
+
+            const systemPrompt = buildInterviewerSystemPrompt(true);
+            const kickOffMsg = state.lang === 'id' ? "Mulai sesi wawancara." : "Start the interview.";
+
+            try {
+                const firstAiResponse = await callGroqAPI(systemPrompt, [{ role: 'user', content: kickOffMsg }]);
+                state.chatHistory.push({ role: 'user', content: kickOffMsg });
+                state.chatHistory.push({ role: 'assistant', content: firstAiResponse });
+                state.lastAiMessage = firstAiResponse;
+
+                appendChatMessage('ai', firstAiResponse);
+                speakText(firstAiResponse);
+            } catch (err) {
+                console.error("Start interview error:", err);
+                const fallbackMsg = state.lang === 'id'
+                    ? `Halo, selamat datang di sesi wawancara untuk posisi ${state.targetRole}. Bisa ceritakan secara singkat latar belakang dan pengalaman utama Anda yang paling relevan dengan posisi ini?`
+                    : `Hello and welcome to your interview for the ${state.targetRole} position. Could you briefly walk me through your background and most relevant experience for this role?`;
+
+                state.chatHistory.push({ role: 'user', content: kickOffMsg });
+                state.chatHistory.push({ role: 'assistant', content: fallbackMsg });
+                state.lastAiMessage = fallbackMsg;
+
+                appendChatMessage('ai', fallbackMsg);
+                speakText(fallbackMsg);
+            }
+        }
+
+        async function handleUserSpeechInput(userTranscript) {
+            if (!userTranscript || !userTranscript.trim()) {
+                setEngineMode('IDLE');
+                return;
+            }
+
+            setEngineMode('PROCESSING');
+            state.questionCount++;
+            document.getElementById('questionCounter').innerText = `Q${state.questionCount}`;
+
+            const tentativeHistory = [...state.chatHistory, { role: 'user', content: userTranscript }];
+            const systemPrompt = buildInterviewerSystemPrompt(false);
+
+            try {
+                const aiResponse = await callGroqAPI(systemPrompt, tentativeHistory);
+                state.chatHistory = [...tentativeHistory, { role: 'assistant', content: aiResponse }];
+                state.lastAiMessage = aiResponse;
+
+                appendChatMessage('ai', aiResponse);
+                speakText(aiResponse);
+            } catch (err) {
+                console.error("Turn API error:", err);
+                const retryPrompt = state.lang === 'id'
+                    ? "Maaf, koneksi ke server sempat terganggu. Silakan ketuk mikrofon untuk mengulangi jawaban terakhir Anda."
+                    : "Sorry, the server connection dropped briefly. Please tap the microphone to repeat your last answer.";
+
+                appendChatMessage('ai', retryPrompt);
+                speakText(retryPrompt);
+            }
+        }
+
+        function buildInterviewerSystemPrompt(isOpening) {
+            if (state.lang === 'id') {
+                return `Anda adalah pewawancara HRD senior profesional di Indonesia yang sedang mewawancarai kandidat untuk posisi "${state.targetRole}".
+Ringkasan CV Kandidat: """${state.cvContent}"""
+
+ATURAN WAJIB:
+1. Gunakan sepenuhnya Bahasa Indonesia yang formal, hangat, natural, dan mengalir tanpa terjemahan kaku.
+2. Jawaban kandidat berasal dari pengenalan suara (Speech-to-Text id-ID) sehingga istilah teknis Inggris atau bahasa sehari-hari bisa tertulis fonetik (misalnya: "riyek" = React, "bek en" = backend, "fron en" = frontend, "detabes" = database, "dedlen" = deadline, "eksperien" = experience). Tangkap makna aslinya secara cerdas dan JANGAN PERNAH mengomentari atau mengoreksi kesalahan transkripsi suara.
+3. Jangan memuji jawaban yang normatif atau dangkal. Tanggapi secara objektif, lalu gali detail konkret (peran pribadi, tantangan teknis/operasional, dan hasil terukur) atau ajukan pertanyaan wawancara berikutnya yang relevan dengan CV.
+4. Batasi setiap giliran berbicara maksimal 2–3 kalimat ringkas agar nyaman didengar secara lisan.${
+    isOpening
+        ? '\n5. Mulailah dengan menyapa kandidat secara singkat dan langsung ajukan PERTANYAAN PERTAMA yang spesifik berdasarkan isi CV mereka.'
+        : ''
+}`;
+            }
+
+            return `You are a senior professional HR Interviewer assessing a candidate for the "${state.targetRole}" role.
+Candidate CV Summary: """${state.cvContent}"""
+
+STRICT RULES:
+1. Respond strictly in natural, fluent, conversational English.
+2. The candidate's input comes from browser Speech-to-Text (en-US) and may contain phonetic transcription artifacts or accent variations. Infer their intended meaning accurately and NEVER mention or correct transcription typos.
+3. Do NOT flatter generic answers. Acknowledge neutrally, then probe deeper into concrete actions, ownership, and measurable outcomes, or move to the next logical interview question grounded in their CV.
+4. Keep every spoken turn concise (2–3 sentences maximum) so it sounds natural via voice.${
+    isOpening
+        ? '\n5. Begin by welcoming the candidate briefly and asking the FIRST specific interview question tailored to their CV.'
+        : ''
+}`;
+        }
+
+        /* =========================================================
+           10. CALIBRATED EVALUATION & REPORT EXPORT
+        ========================================================= */
+        async function endInterviewAndEvaluate() {
+            stopSpeech();
+            abortListening();
+            clearInterval(state.timerInterval);
+
+            const answeredTurns = state.chatHistory.filter(m => m.role === 'user').length - 1;
+            if (answeredTurns < 1) {
+                alert(state.lang === 'id'
+                    ? "Anda belum menjawab pertanyaan wawancara. Jawab minimal 1 pertanyaan untuk mendapatkan evaluasi."
+                    : "You haven't answered any interview questions yet. Answer at least 1 question to generate an evaluation.");
+                resetApp();
+                return;
+            }
+
+            const dict = i18n[state.lang];
+            document.getElementById('interviewView').classList.add('hidden');
+            document.getElementById('evaluationView').classList.remove('hidden');
+
+            document.getElementById('evalVerdict').innerText = dict.evalLoadingVerdict;
+            document.getElementById('gradeBadge').innerText = "--";
+            document.getElementById('scoreAverage').innerText = "--";
+            document.getElementById('evalWeaknesses').innerHTML = `<li>${dict.evalLoadingItem}</li>`;
+            document.getElementById('evalStrengths').innerHTML = `<li>${dict.evalLoadingItem}</li>`;
+            document.getElementById('evalRecommendations').innerText = dict.evalLoadingStar;
+
+            const mins = String(Math.floor(state.secondsElapsed / 60)).padStart(2, '0');
+            const secs = String(state.secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('evalMetaSubtitle').innerText = state.lang === 'id'
+                ? `Posisi: ${state.targetRole} • Durasi: ${mins}:${secs} • Bahasa: Indonesia`
+                : `Role: ${state.targetRole} • Duration: ${mins}:${secs} • Language: English`;
+
+            const evalPrompt = state.lang === 'id'
+                ? `Anda adalah komite rekrutmen yang objektif dan tegas untuk posisi "${state.targetRole}".
+ATURAN PENILAIAN & KEJUJURAN:
+1. SELURUH ISI JSON WAJIB DITULIS DALAM BAHASA INDONESIA YANG BAIK DAN BENAR.
+2. Nilai secara jujur, objektif, dan berbasis bukti nyata dari transkrip. Jangan melebih-lebihkan skor jika jawaban kandidat normatif atau dangkal.
+3. Abaikan kesalahan ejaan fonetik akibat Speech-to-Text browser (nilai ide, logika, dan substansi kandidat).
+4. Kalibrasi skor angka (0-100):
+  - 0-39: Jawaban menghindar, tidak relevan, atau sangat minim substansi.
+  - 40-59: Jawaban normatif/umum tanpa contoh konkret, metrik, atau peran nyata.
+  - 60-74: Jawaban cukup relevan namun belum terstruktur penuh dengan metode STAR atau hasil terukur.
+  - 75-84: Jawaban kuat, terstruktur, spesifik dengan tindakan jelas dan hasil nyata.
+  - 85-100: Jawaban luar biasa dengan dampak terukur dan wawasan mendalam.
+5. "weaknesses": Sebutkan kelemahan nyata yang membuat rekruter ragu.
+6. "strengths": Sebutkan HANYA keunggulan yang benar-benar terbukti di transkrip.
+7. "starRecommendations": Ambil satu jawaban terlemah kandidat dari transkrip, lalu tulis ulang contoh jawaban idealnya menggunakan format Situasi, Tugas, Aksi, dan Hasil (STAR) dalam Bahasa Indonesia.
+
+Transkrip Wawancara: ${JSON.stringify(state.chatHistory.slice(1))}
+
+KELUARKAN HANYA JSON VALID:
+{
+  "overallVerdict": "1 kalimat ringkasan kesiapan kandidat dalam Bahasa Indonesia",
+  "scoreRelevance": <integer 0-100>,
+  "scoreStructure": <integer 0-100>,
+  "scoreClarity": <integer 0-100>,
+  "weaknesses": ["Kelemahan objektif 1", "Kelemahan objektif 2"],
+  "strengths": ["Poin kuat terbukti 1", "Poin kuat terbukti 2"],
+  "starRecommendations": "Contoh perbaikan jawaban STAR dalam Bahasa Indonesia..."
+}`
+                : `You are a strictly objective, calibrated hiring committee assessor evaluating a candidate for "${state.targetRole}".
+CRITICAL SCORING & LANGUAGE RULES:
+1. ALL JSON VALUES MUST BE WRITTEN STRICTLY IN NATURAL, PROFESSIONAL ENGLISH.
+2. Be brutally honest, fair, and grounded in actual evidence from the transcript. Do not inflate scores or sugarcoat vague answers.
+3. Ignore phonetic typos caused by browser Speech-to-Text (judge the candidate's actual ideas, logic, and substance).
+4. Calibrate numeric scores (0-100):
+  - 0-39: Evasive, irrelevant, or extremely minimal answers lacking substance.
+  - 40-59: Generic, normative answers without concrete examples, metrics, or clear ownership.
+  - 60-74: Solid baseline answers that address the question but lack full STAR depth or measurable impact.
+  - 75-84: Strong, structured, specific answers demonstrating clear actions and concrete outcomes.
+  - 85-100: Exceptional mastery with quantified results and deep insight.
+5. "weaknesses": List concrete gaps that would make a real hiring manager hesitate.
+6. "strengths": List ONLY strengths genuinely demonstrated in the transcript.
+7. "starRecommendations": Pick the candidate's weakest actual answer from the transcript and provide a concrete rewrite structured with Situation, Task, Action, and Result in English.
+
+Transcript: ${JSON.stringify(state.chatHistory.slice(1))}
+
+OUTPUT STRICTLY AS VALID JSON:
+{
+  "overallVerdict": "1-sentence honest hiring readiness summary in English",
+  "scoreRelevance": <integer 0-100>,
+  "scoreStructure": <integer 0-100>,
+  "scoreClarity": <integer 0-100>,
+  "weaknesses": ["Candid weakness 1", "Candid weakness 2"],
+  "strengths": ["Genuine strength 1", "Genuine strength 2"],
+  "starRecommendations": "Concrete STAR rewrite in English..."
+}`;
+
+            const systemJsonGuard = state.lang === 'id'
+                ? "Kembalikan HANYA objek JSON valid, seluruh nilai string wajib berbahasa Indonesia."
+                : "Return ONLY valid JSON, all string values strictly in English.";
+
+            try {
+                const evalRaw = await callGroqAPI(systemJsonGuard, [{ role: 'user', content: evalPrompt }], { jsonMode: true, temperature: 0.3 });
+                const jsonMatch = evalRaw.match(/\{[\s\S]*\}/);
+                const evalData = JSON.parse(jsonMatch ? jsonMatch[0] : evalRaw);
+
+                const rel = clampScore(evalData.scoreRelevance);
+                const str = clampScore(evalData.scoreStructure);
+                const cla = clampScore(evalData.scoreClarity);
+                const avg = Math.round((rel + str + cla) / 3);
+
+                document.getElementById('evalVerdict').innerText = evalData.overallVerdict || '-';
+                document.getElementById('scoreAverage').innerText = `${avg}/100`;
+                document.getElementById('gradeBadge').innerText = getLocalizedGradeLabel(avg);
+
+                document.getElementById('scoreRelevance').innerText = `${rel}/100`;
+                document.getElementById('scoreStructure').innerText = `${str}/100`;
+                document.getElementById('scoreClarity').innerText = `${cla}/100`;
+
+                document.getElementById('barRelevance').style.width = `${rel}%`;
+                document.getElementById('barStructure').style.width = `${str}%`;
+                document.getElementById('barClarity').style.width = `${cla}%`;
+
+                document.getElementById('evalWeaknesses').innerHTML = (evalData.weaknesses || []).map(w => `<li>${escapeHtml(w)}</li>`).join('');
+                document.getElementById('evalStrengths').innerHTML = (evalData.strengths || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
+                document.getElementById('evalRecommendations').innerHTML = escapeHtml(evalData.starRecommendations || '').replace(/\n/g, '<br>');
+            } catch (err) {
+                console.error("Evaluation parse error:", err);
+                document.getElementById('evalVerdict').innerText = state.lang === 'id' ? "Gagal memproses evaluasi." : "Failed to process evaluation.";
+                document.getElementById('evalRecommendations').innerText = state.lang === 'id'
+                    ? "Terjadi gangguan saat menyusun rapor evaluasi. Silakan coba lagi."
+                    : "An error occurred while generating the report. Please try again.";
+            }
+        }
+
+        function getLocalizedGradeLabel(avg) {
+            if (state.lang === 'id') {
+                if (avg >= 85) return 'SANGAT KOMPETEN';
+                if (avg >= 75) return 'DIREKOMENDASIKAN';
+                if (avg >= 60) return 'CUKUP BAIK';
+                if (avg >= 40) return 'PERLU LATIHAN';
+                return 'BELUM SIAP';
+            } else {
+                if (avg >= 85) return 'HIGHLY COMPETENT';
+                if (avg >= 75) return 'RECOMMENDED';
+                if (avg >= 60) return 'SOLID BASELINE';
+                if (avg >= 40) return 'NEEDS PRACTICE';
+                return 'NOT READY';
+            }
+        }
+
+        function clampScore(val) {
+            const num = Number(val);
+            if (Number.isNaN(num)) return 0;
+            return Math.max(0, Math.min(100, Math.round(num)));
+        }
+
+        async function downloadEvaluationImage() {
+            const evalView = document.getElementById('evaluationView');
+            const actionButtons = document.getElementById('evalActionButtons');
+            const watermark = document.getElementById('watermark');
+            const role = document.getElementById('displayRole').innerText;
+
+            actionButtons.style.display = 'none';
+            watermark.style.display = 'block';
+
+            try {
+                const bgMap = { light: '#ffffff', ocean: '#075985', dark: '#0f172a' };
+                const canvas = await html2canvas(evalView, {
+                    backgroundColor: bgMap[state.theme] || '#0f172a',
+                    scale: 2,
+                    useCORS: true,
+                    windowWidth: evalView.scrollWidth,
+                    windowHeight: evalView.scrollHeight
+                });
+
+                const prefix = state.lang === 'id' ? 'Rapor_Wawancara' : 'Interview_Report';
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `${prefix}_${role.replace(/\s+/g, '_')}.png`;
+                a.click();
+            } catch (err) {
+                console.error("Export image error:", err);
+                alert(state.lang === 'id' ? "Gagal menyimpan rapor evaluasi." : "Failed to save evaluation report.");
+            } finally {
+                actionButtons.style.display = 'flex';
+                watermark.style.display = 'none';
+            }
+        }
+
+        function resetApp() {
+            stopSpeech();
+            abortListening();
+            clearInterval(state.timerInterval);
+
+            setEngineMode('IDLE');
+            state.isSessionLocked = false;
+            state.sessionVoice = null;
+            state.cvContent = '';
+            state.targetRole = '';
+            state.chatHistory = [];
+            state.lastAiMessage = '';
+            state.questionCount = 0;
+            state.secondsElapsed = 0;
+
+            document.getElementById('targetRole').value = '';
+            document.getElementById('cvTextInput').value = '';
+            document.getElementById('cvFileInput').value = '';
+            document.getElementById('fileUploadStatus').innerText = i18n[state.lang].cvDropzone;
+            document.getElementById('chatFeed').innerHTML = '';
+
+            document.getElementById('evaluationView').classList.add('hidden');
+            document.getElementById('interviewView').classList.add('hidden');
+            document.getElementById('setupView').classList.remove('hidden');
+
+            updateUIText();
+        }
+    </script>
+</body>
+</html>
